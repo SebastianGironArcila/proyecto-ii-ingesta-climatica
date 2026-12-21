@@ -1,0 +1,50 @@
+name: Tests y cobertura
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python 3.11 · pytest y cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Ejecutar tests y medir cobertura
+        run: >-
+          python -m pytest -v
+          --cov=ecoclima.alertas
+          --cov=ecoclima.almacenamiento
+          --cov=ecoclima.consola.main
+          --cov=ecoclima.openmeteo
+          --cov=ecoclima.validaciones
+          --cov-report=term-missing
+          --cov-report=xml:coverage.xml
+          --cov-fail-under=75
+
+      - name: Guardar informe de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-python
+          path: coverage.xml
+          if-no-files-found: ignore
