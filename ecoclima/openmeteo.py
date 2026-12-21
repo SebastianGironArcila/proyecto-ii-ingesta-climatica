@@ -1,6 +1,7 @@
 import requests
+from .configuracion import CONFIGURACION
 
-TIEMPO_ESPERA = 10  # segundos
+TIEMPO_ESPERA = CONFIGURACION["api"]["timeout_seconds"]
 
 
 def _consultar_json(url):
@@ -23,7 +24,7 @@ def _consultar_json(url):
 
 
 def obtener_coordenadas(ciudad):
-    url = f"https://geocoding-api.open-meteo.com/v1/search?name={ciudad}"
+    url = f"{CONFIGURACION['api']['geocoding_url']}?name={ciudad}"
 
     datos = _consultar_json(url)
     if datos is None:
@@ -81,7 +82,7 @@ def obtener_datos_openmeteo(ciudad, fecha_inicio, fecha_fin):
     latitud, longitud = coordenadas
 
     url = (
-        f"https://archive-api.open-meteo.com/v1/archive?"
+        f"{CONFIGURACION['api']['archive_url']}?"
         f"latitude={latitud}"
         f"&longitude={longitud}"
         f"&start_date={fecha_inicio}"

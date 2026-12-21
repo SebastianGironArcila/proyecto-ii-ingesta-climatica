@@ -1,9 +1,10 @@
 """Detecta alertas de calor, viento y lluvia a partir de una medición."""
+from .configuracion import CONFIGURACION
 
-UMBRAL_CALOR = 35  # °C
-UMBRAL_CALOR_EXTREMO = 38  # °C
-UMBRAL_VIENTO = 70  # km/h
-UMBRAL_LLUVIA = 30  # mm
+UMBRAL_CALOR = CONFIGURACION["umbrales"]["calor"]  # °C
+UMBRAL_CALOR_EXTREMO = CONFIGURACION["umbrales"]["calor_extremo_trabajadores"]  # °C
+UMBRAL_VIENTO = CONFIGURACION["umbrales"]["viento"]  # km/h
+UMBRAL_LLUVIA = CONFIGURACION["umbrales"]["lluvia"]  # mm
 
 
 def hay_alerta_calor(temperatura, umbral):
