@@ -115,7 +115,10 @@ def pedir_zona(prefijo=""):
     """Solicita una zona mediante selección numérica."""
 
     while True:
-        mostrar_zonas()
+        try:
+            mostrar_zonas()
+        except (OSError, ValueError) as error:
+            raise CatalogoNoDisponible(str(error)) from error
 
         opcion = input(
             f"{prefijo}Selecciona una zona (1-{len(validaciones.ZONAS)}): "
@@ -126,6 +129,14 @@ def pedir_zona(prefijo=""):
 
             if 1 <= indice <= len(validaciones.ZONAS):
                 return validaciones.ZONAS[indice - 1]
+
+        # Acepta también el nombre para facilitar la entrada desde scripts
+        # y mantener compatibles las sesiones que ya lo solicitan.
+        if validaciones.validar_zona(opcion):
+            return next(
+                zona for zona in validaciones.ZONAS
+                if zona.casefold() == opcion.casefold()
+            )
 
         print("Opción no válida.")
         logger.warning(f'Ha ingresado una zona erronea, {opcion}')
@@ -170,6 +181,7 @@ def registrar_dato(datos):
             try:
                 if almacenamiento.agregar_registro(datos, registro):
                     print("Registro guardado correctamente.")
+                    mostrar_alertas(registro)
                     logger.info(f'Ha realizado un alta, {datos}')
                 else:
                     print("No se pudo guardar el registro.")
@@ -394,38 +406,46 @@ def main():
     logger.info("Aplicación iniciada")
 
     try:
-        datos = almacenamiento.cargar_datos()
+        try:
+            datos = almacenamiento.cargar_datos()
+        except (OSError, ValueError) as error:
+            print(f"No se pudieron cargar los datos: {error}")
+            logger.error("No se pudieron cargar los datos: %s", error)
+            return
 
         while True:
             mostrar_menu()
             opcion = input("Selecciona una opción (1-7): ").strip()
 
-            if opcion == "1":
-                registrar_dato(datos)
+            try:
+                if opcion == "1":
+                    registrar_dato(datos)
 
-            elif opcion == "2":
-                consultar_por_zona(datos)
+                elif opcion == "2":
+                    consultar_por_zona(datos)
 
-            elif opcion == "3":
-                consultar_historico(datos)
+                elif opcion == "3":
+                    consultar_historico(datos)
 
-            elif opcion == "4":
-                consultar_openmeteo()
+                elif opcion == "4":
+                    consultar_openmeteo()
 
-            elif opcion == "5":
-                modificar_registro(datos)
+                elif opcion == "5":
+                    modificar_registro(datos)
 
-            elif opcion == "6":
-                borrar_registro(datos)
+                elif opcion == "6":
+                    borrar_registro(datos)
 
-            elif opcion == "7":
-                logger.info("Finalización de la aplicación")
-                print("Aplicación finalizada. ¡Hasta pronto!")
-                logger.info("Aplicación cerrada normalmente.")
-                break
+                elif opcion == "7":
+                    logger.info("Finalización de la aplicación")
+                    print("Aplicación finalizada. ¡Hasta pronto!")
+                    logger.info("Aplicación cerrada normalmente.")
+                    break
 
-            else:
-                print("Opción no válida.")
+                else:
+                    print("Opción no válida.")
+            except CatalogoNoDisponible as error:
+                print(f"No se pudo leer el catálogo: {error}")
 
     except KeyboardInterrupt:
         logger.warning("Aplicación interrumpida por el usuario mediante Ctrl+C")
