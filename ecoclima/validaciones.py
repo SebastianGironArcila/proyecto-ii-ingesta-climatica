@@ -1,13 +1,12 @@
 """Comprueba que los datos de una medición climática sean válidos."""
 import math
 import re
+import unicodedata  # NUEVO
 from datetime import date
 
 from . import configuracion
 
 
-# Rangos válidos (mínimo, máximo), ambos incluidos. Se definen en un solo
-# sitio para que código, mensajes y tests no se contradigan.
 RANGOS = {
     "temperatura": (-50, 50),  # °C
     "humedad": (0, 100),       # %
@@ -16,31 +15,57 @@ RANGOS = {
 }
 
 
+FUENTES = ("manual", "open-meteo")
+
 ARCHIVO_ZONAS = configuracion.ARCHIVO_CONFIG
 
-
 def cargar_zonas():
-    """Carga los nombres de zona desde la configuración validada del proyecto."""
+    """Carga los nombres de zona desde la configuración validada."""
     config = configuracion.cargar_configuracion(ARCHIVO_ZONAS)
     return [zona["nombre"] for zona in config["zonas"]]
+
 
 ZONAS = [zona["nombre"] for zona in configuracion.CONFIGURACION["zonas"]]
 
 
+def normalizar_texto(texto):
+    """Normaliza espacios, mayúsculas y acentos para comparar textos."""
+    texto = " ".join(texto.split()).casefold()
+    texto = unicodedata.normalize("NFC", texto)
+
+    traduccion = str.maketrans("áéíóúü", "aeiouu")
+    return texto.translate(traduccion)
+
+
+def normalizar_zona(zona):
+    """Devuelve el nombre oficial de la zona o None si no existe."""
+    if not isinstance(zona, str):
+        return None
+
+    nombre_buscado = normalizar_texto(zona)
+
+    for nombre in ZONAS:
+        if normalizar_texto(nombre) == nombre_buscado:
+            return nombre
+
+    return None
+
+
 def validar_zona(zona):
     """Comprueba si la zona pertenece al catálogo de Madrid."""
-    if not isinstance(zona, str):
-        return False
+    return normalizar_zona(zona) is not None
 
-    nombre_buscado = zona.strip().casefold()
-    return any(nombre.casefold() == nombre_buscado for nombre in ZONAS)
+
+def validar_fuente(fuente):
+    """Comprueba si la fuente de la medición está permitida."""
+    return isinstance(fuente, str) and fuente in FUENTES
+
 
 def _es_numero_finito(valor):
     """Comprueba que valor sea int o float finito y no booleano."""
     if isinstance(valor, bool) or not isinstance(valor, (int, float)):
         return False
-    # Un int nunca es NaN/inf; además math.isfinite lanza OverflowError
-    # con enteros enormes (p. ej. 10**400).
+
     return isinstance(valor, int) or math.isfinite(valor)
 
 
@@ -55,7 +80,7 @@ def validar_humedad(humedad):
 
 
 def validar_lluvia(lluvia):
-    """Valida que la lluvia esté entre 0 y 100 mm, ambos incluidos."""
+    """Valida que la lluvia esté entre 0 y 800 mm, ambos incluidos."""
     return _en_rango(lluvia, "lluvia")
 
 
@@ -65,17 +90,19 @@ def validar_viento(viento):
 
 
 def validar_temperatura(temperatura):
-    """Valida que la temperatura esté entre -20 y 50 °C, ambos incluidos."""
+    """Valida que la temperatura esté entre -50 y 50 °C."""
     return _en_rango(temperatura, "temperatura")
 
 
 _PATRON_PALABRA_VALIDA = re.compile(
     r"^(?:[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+|[a-záéíóúüñ]{2,}|[A-ZÁÉÍÓÚÜÑ]{2,})$"
 )
+
 _PATRON_ROMANO = re.compile(
     r"^(?=.)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$",
     re.IGNORECASE | re.ASCII,
 )
+
 _REPETICION_EXCESIVA = re.compile(r"(.)\1{2,}", re.IGNORECASE)
 
 
@@ -109,7 +136,7 @@ def validar_ciudad(ciudad):
 
 
 def validar_fecha(fecha):
-    """Acepta fechas desde 2021-01-01 hasta hoy, ambas incluidas, en formato YYYY-MM-DD."""
+    """Acepta fechas desde 2021-01-01 hasta hoy en formato YYYY-MM-DD."""
     if not isinstance(fecha, str):
         return False
 
@@ -120,4 +147,5 @@ def validar_fecha(fecha):
 
     formato_correcto = fecha_convertida.isoformat() == fecha
     fecha_en_rango = date(2021, 1, 1) <= fecha_convertida <= date.today()
+
     return formato_correcto and fecha_en_rango
