@@ -1,3 +1,5 @@
+from pathlib import Path
+import json
 from unittest.mock import Mock, call
 
 import pytest
@@ -35,7 +37,11 @@ def test_zona_desconocida_no_consulta_el_historico(monkeypatch, capsys, respuest
 
     assert openmeteo.obtener_datos_openmeteo("Desconocida", "2026-11-24", "2026-11-24") is None
     assert peticion.call_args_list == [
-        call("https://geocoding-api.open-meteo.com/v1/search?name=Desconocida", timeout=openmeteo.TIEMPO_ESPERA)
+        call(
+            "https://geocoding-api.open-meteo.com/v1/search?name=Desconocida",
+            headers=openmeteo.CABECERAS,
+            timeout=openmeteo.TIEMPO_ESPERA,
+        )
     ]
     assert "No se encontraron datos para esa zona" in capsys.readouterr().out
 
@@ -62,3 +68,42 @@ def test_fallo_de_conexion_devuelve_el_control_al_menu(monkeypatch, capsys, fall
     assert "No se pudo consultar Open-Meteo" in salida
     assert "No hay registros disponibles." in salida
     assert "Aplicación finalizada." in salida
+
+
+@pytest.mark.parametrize(
+    ("status_code", "mensaje_esperado"),
+    [
+        (429, "HTTP 429"),
+        (503, "HTTP 503"),
+    ],
+)
+def test_consultar_json_codigos_error_temporales(monkeypatch, capsys, status_code, mensaje_esperado):
+    respuesta = Mock()
+    respuesta.status_code = status_code
+    respuesta.raise_for_status.side_effect = openmeteo.requests.HTTPError(f"{status_code}")
+    monkeypatch.setattr(openmeteo.requests, "get", Mock(return_value=respuesta))
+
+    resultado = openmeteo._consultar_json("https://archive-api.open-meteo.com/v1/archive")
+
+    assert resultado is None
+    assert mensaje_esperado in capsys.readouterr().out
+
+
+def test_consultar_json_timeout(monkeypatch, capsys):
+    peticion = Mock(side_effect=openmeteo.requests.Timeout("agotado"))
+    monkeypatch.setattr(openmeteo.requests, "get", peticion)
+
+    resultado = openmeteo._consultar_json("https://archive-api.open-meteo.com/v1/archive")
+
+    assert resultado is None
+    assert "Tiempo de espera agotado" in capsys.readouterr().out
+
+
+def test_mostrar_datos_openmeteo_con_fixture(capsys):
+    fixture = Path("tests/fixtures/open_meteo_ejemplo.json")
+    datos = json.loads(fixture.read_text(encoding="utf-8"))
+    openmeteo.mostrar_datos_openmeteo(datos, "Madrid")
+
+    salida = capsys.readouterr().out
+    assert "HISTÓRICO METEOROLÓGICO DE MADRID" in salida
+    assert "2026-11-24" in salida

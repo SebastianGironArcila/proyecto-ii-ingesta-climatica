@@ -2,12 +2,23 @@ import requests
 from .configuracion import CONFIGURACION
 
 TIEMPO_ESPERA = CONFIGURACION["api"]["timeout_seconds"]
+CABECERAS = {"User-Agent": "ProMeteo/0.1 (ingesta-climatica)"}
 
 
 def _consultar_json(url):
     try:
-        respuesta = requests.get(url, timeout=TIEMPO_ESPERA)
+        respuesta = requests.get(url, headers=CABECERAS, timeout=TIEMPO_ESPERA)
+        codigo_estado = getattr(respuesta, "status_code", None)
+        if codigo_estado == 429:
+            print("Límite de peticiones alcanzado en Open-Meteo (HTTP 429). Inténtalo más tarde.")
+            return None
+        if codigo_estado == 503:
+            print("Servicio de Open-Meteo no disponible temporalmente (HTTP 503).")
+            return None
         respuesta.raise_for_status()
+    except requests.Timeout as error:
+        print(f"Tiempo de espera agotado al consultar Open-Meteo: {error}")
+        return None
     except (requests.RequestException, ImportError) as error:
         # Algunos entornos de Python carecen del soporte SSL para HTTPS.
         print(f"No se pudo consultar Open-Meteo: {error}")
@@ -91,7 +102,7 @@ def obtener_datos_openmeteo(ciudad, fecha_inicio, fecha_fin):
         f"precipitation_sum,"
         f"wind_speed_10m_max,"
         f"relative_humidity_2m_mean"
-        f"&timezone=Europe/Berlin"
+        f"&timezone=Europe/Madrid"
     )
 
     return _consultar_json(url)

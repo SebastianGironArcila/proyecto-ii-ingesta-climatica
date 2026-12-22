@@ -1,0 +1,9 @@
+{
+  "daily": {
+    "time": ["2026-11-24", "2026-11-25"],
+    "temperature_2m_mean": [8.4, 9.1],
+    "relative_humidity_2m_mean": [78.0, 74.0],
+    "wind_speed_10m_max": [14.2, 11.5],
+    "precipitation_sum": [0.0, 1.2]
+  }
+}
