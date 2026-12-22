@@ -150,5 +150,13 @@
         "humedad": 50.0,
         "viento": 50.0,
         "lluvia": 50.0
+    },
+    {
+        "fecha": "2021-01-06",
+        "zona": "Madrid",
+        "temperatura": 1.0,
+        "humedad": 1.0,
+        "viento": 1.0,
+        "lluvia": 1.0
     }
 ]

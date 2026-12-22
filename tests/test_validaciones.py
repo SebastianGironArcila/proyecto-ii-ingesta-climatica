@@ -1,8 +1,7 @@
 import math
-from datetime import date, timedelta
-
 import pytest
 
+from datetime import date, timedelta
 from ecoclima import validaciones as v
 
 
@@ -39,27 +38,82 @@ def test_entero_enorme_no_lanza_excepcion():
         v.validar_lluvia,
     ],
 )
-@pytest.mark.parametrize("malo", [math.nan, math.inf, -math.inf, True, False, "5", None, 10**400])
+@pytest.mark.parametrize(
+    "malo",
+    [math.nan, math.inf, -math.inf, True, False, "5", None, 10**400],
+)
 def test_valores_invalidos_en_todos_los_rangos(funcion, malo):
     assert funcion(malo) is False
 
 
+# Adaptación al nuevo catálogo de municipios.
 @pytest.mark.parametrize(
     "zona, esperado",
     [
-        ("Madrid Capital", True),
-        ("Madrid", False),
+        ("Madrid", True),
+        ("Madrid Capital", False),
         ("  ", False),
         ("", False),
         (None, False),
-        ("  madrid capital  ", True),
-        ("MADRID CAPITAL", True),
+        ("  madrid  ", True),
+        ("MADRID", True),
         (123, False),
-        (["Madrid Capital"], False),
+        (["Madrid"], False),
+        ("Móstoles", True),
+        ("MOSTOLES", True),
+        ("mostoles", True),
+        ("Alcalá de Henares", True),
+        ("  ALCALA   DE HENARES  ", True),
+        ("Leganés", True),
+        ("leganes", True),
+        ("Villanueva de la Cañada", True),
+        ("Barcelona", False),
+        ("Henares", False),
     ],
 )
 def test_zona(zona, esperado):
     assert v.validar_zona(zona) is esperado
+
+
+# Comprobación de la normalización de municipios.
+@pytest.mark.parametrize(
+    "zona, esperado",
+    [
+        ("MADRID", "Madrid"),
+        ("  madrid  ", "Madrid"),
+        ("MOSTOLES", "Móstoles"),
+        ("mostoles", "Móstoles"),
+        ("  ALCALA   DE HENARES  ", "Alcalá de Henares"),
+        ("leganes", "Leganés"),
+        ("villanueva de la cañada", "Villanueva de la Cañada"),
+        ("Barcelona", None),
+        ("Madrid Capital", None),
+        ("", None),
+        (None, None),
+        (123, None),
+    ],
+)
+def test_normalizar_zona(zona, esperado):
+    assert v.normalizar_zona(zona) == esperado
+
+
+# Comprobación de las fuentes permitidas.
+@pytest.mark.parametrize(
+    "fuente, esperado",
+    [
+        ("manual", True),
+        ("open-meteo", True),
+        ("Manual", False),
+        ("OPEN-METEO", False),
+        ("automatico", False),
+        ("api", False),
+        ("", False),
+        (None, False),
+        (123, False),
+    ],
+)
+def test_validar_fuente(fuente, esperado):
+    assert v.validar_fuente(fuente) is esperado
 
 
 @pytest.mark.parametrize(
