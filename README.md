@@ -39,6 +39,7 @@ Los archivos Python de la raíz sirven para iniciar la aplicación. La lógica c
 | `ecoclima/rutas.py` | Ubicación de la carpeta de datos común a las tres interfaces. |
 | `main.py` | Inicia la aplicación y muestra el menú para registrar, consultar, modificar y borrar mediciones. |
 | `ecoclima/validaciones.py` | Comprueba la fecha, la zona y los valores de temperatura, humedad, viento y lluvia. |
+| `ecoclima/configuracion.py` y `config.json` | Carga y valida URLs, coordenadas, zonas y umbrales al iniciar. Los secretos se leen del entorno. |
 | `ecoclima/almacenamiento.py` | Contiene funciones para cargar y guardar registros en JSON y detectar duplicados por fecha y zona. |
 | `ecoclima/alertas.py` | Comprueba si una medición supera el umbral indicado para calor, viento o lluvia. |
 | `ecoclima/openmeteo.py` | Consulta el histórico de Open-Meteo desde la opción 4 del menú. |
@@ -47,7 +48,7 @@ Los archivos Python de la raíz sirven para iniciar la aplicación. La lógica c
 | `ecoclima/web/static/` | Hoja de estilos de la web (`style.css`). |
 | `interfaz.py` | Interfaz gráfica de escritorio con Tkinter. |
 | `ecoclima/estadisticas.py` | Cálculos para `menu_con_estadisticas.py`, `interfaz_con_estadisticas.py` y la web. |
-| `docs/` | [Manual de EcoClima](docs/EcoClima-documentacion.txt) y catálogos antiguos en `referencia/`. El catálogo activo es `data/zonas_madrid.json`. |
+| `docs/` | [Manual de EcoClima](docs/EcoClima-documentacion.txt) y catálogos antiguos en `referencia/`. Las zonas activas se configuran en `config.json`. |
 | `data/` | Carpeta donde se guarda el histórico local en `datos_meteorologicos.json`. |
 | `requirements.txt` | Lista las dependencias declaradas para instalar con `pip`. |
 | `tests/` | Pruebas automáticas de menú, almacenamiento, validaciones, alertas y Open-Meteo. |
@@ -57,8 +58,16 @@ Los archivos Python de la raíz sirven para iniciar la aplicación. La lógica c
 
 - Python 3.12 recomendado. El entorno del proyecto utiliza Python 3.12.10 en Windows, con pip y venv. Las instrucciones siguientes usan PowerShell.
 - Git para clonar el repositorio. El proyecto utiliza `requests` al arrancar y `pytest` para las pruebas. Ambas dependencias se instalan desde `requirements.txt`.
-- Acceso de lectura al catálogo incluido en `data/zonas_madrid.json` y de escritura en `data/` para el histórico y el registro de actividad `app.log`.
+- Acceso de lectura a `config.json` y de escritura en `data/` para el histórico y el registro de actividad `app.log`.
 - Conexión a Internet para descargar las dependencias y consultar Open-Meteo. Una vez instalado, el menú local funciona sin conexión.
+
+## Configuración y credenciales
+
+Al iniciar, EcoClima valida `config.json`: URLs HTTPS, zonas únicas con coordenadas dentro de rango, umbrales y tiempo de espera. Si falta el archivo o tiene un valor inválido, el error identifica el campo que debe corregirse sin mostrar secretos.
+
+Open-Meteo no requiere clave. Para otros proveedores, copia `.env.example` como `.env` y guarda allí la variable de credencial que indique su configuración. `.env` está excluido de Git; solo se versiona la plantilla sin secretos. El código puede leer las credenciales declaradas en `credenciales_entorno` mediante `ecoclima.configuracion.obtener_credencial()`.
+
+En `config.json` se pueden cambiar las URLs del proveedor, las zonas con latitud/longitud, los umbrales de alerta y el timeout. Reinicia la aplicación después de editarlo.
 
 ## Instalación desde cero en Windows
 

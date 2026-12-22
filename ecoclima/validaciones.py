@@ -1,13 +1,9 @@
 """Comprueba que los datos de una medición climática sean válidos."""
-import json
 import math
 import re
 from datetime import date
-import logging
 
-from .rutas import DATOS
-
-logger = logging.getLogger(__name__)
+from . import configuracion
 
 
 # Rangos válidos (mínimo, máximo), ambos incluidos. Se definen en un solo
@@ -20,24 +16,15 @@ RANGOS = {
 }
 
 
-ARCHIVO_ZONAS = DATOS / "zonas_madrid.json"
+ARCHIVO_ZONAS = configuracion.ARCHIVO_CONFIG
 
 
 def cargar_zonas():
-    """Lee el catálogo local de zonas meteorológicas de Madrid."""
-    with ARCHIVO_ZONAS.open(encoding="utf-8") as archivo:
-        catalogo = json.load(archivo)
+    """Carga los nombres de zona desde la configuración validada del proyecto."""
+    config = configuracion.cargar_configuracion(ARCHIVO_ZONAS)
+    return [zona["nombre"] for zona in config["zonas"]]
 
-    zonas = catalogo.get("zonas") if isinstance(catalogo, dict) else None
-    if not isinstance(zonas, list) or not zonas or not all(
-        isinstance(nombre, str) and nombre.strip() for nombre in zonas
-    ):
-        logger.info(f"Ha seleccionado una zona que no esta dentro de la lista de zonas, {ARCHIVO_ZONAS}")
-        raise ValueError(f"{ARCHIVO_ZONAS} debe contener una lista de zonas válidas.")
-
-    return zonas
-
-ZONAS = cargar_zonas()
+ZONAS = [zona["nombre"] for zona in configuracion.CONFIGURACION["zonas"]]
 
 
 def validar_zona(zona):

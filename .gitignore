@@ -8,3 +8,6 @@ coverage.xml
 *.lock
 *.log
 .vscode/
+.env
+.env.*
+!.env.example

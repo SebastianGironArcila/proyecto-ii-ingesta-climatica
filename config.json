@@ -1,0 +1,25 @@
+{
+  "api": {
+    "provider": "open-meteo",
+    "forecast_url": "https://api.open-meteo.com/v1/forecast",
+    "archive_url": "https://archive-api.open-meteo.com/v1/archive",
+    "geocoding_url": "https://geocoding-api.open-meteo.com/v1/search",
+    "timeout_seconds": 10
+  },
+  "zonas": [
+    {"nombre": "Madrid Capital", "latitud": 40.4168, "longitud": -3.7038},
+    {"nombre": "Henares", "latitud": 40.48198, "longitud": -3.36354},
+    {"nombre": "Noroeste", "latitud": 40.628, "longitud": -4.008},
+    {"nombre": "Sur", "latitud": 40.308, "longitud": -3.732},
+    {"nombre": "Alberche", "latitud": 40.323, "longitud": -4.203},
+    {"nombre": "Tajuña", "latitud": 40.227, "longitud": -3.435},
+    {"nombre": "Norte", "latitud": 40.659, "longitud": -3.767}
+  ],
+  "umbrales": {
+    "calor": 35,
+    "calor_extremo_trabajadores": 38,
+    "viento": 70,
+    "lluvia": 30
+  },
+  "credenciales_entorno": ["OPENWEATHER_API_KEY"]
+}
