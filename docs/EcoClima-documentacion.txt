@@ -1,391 +1,170 @@
-ECOCLIMA | DOCUMENTACIÓN DEL PROYECTO
-Aplicación climática en Python · Versión 1.0
-Fecha de documentación: 6 de diciembre de 2026
-
-Este manual está dirigido a quien instala EcoClima por primera vez y a quien
-mantiene su código. Describe las copias disponibles de main (b3ebc32) y de
-PilarCurras-web (f334991). Los números de menú, rangos y resultados de pruebas
-corresponden a esas revisiones. El último apartado recoge sus incidencias.
-Las rutas y el inicio de la web se han actualizado para la nueva estructura.
-
-ÍNDICE
-  1. Para qué sirve EcoClima
-  2. Instalación desde cero en Windows
-  3. Menú de terminal y ejemplo de alta
-  4. Interfaz gráfica y modalidades con estadísticas
-  5. Página web local con Flask
-  6. Archivos y responsabilidades
-  7. Formato del histórico y validaciones
-  8. Almacenamiento, duplicados y escritura segura
-  9. Alertas y estadísticas
- 10. Consulta externa a Open-Meteo
- 11. Pruebas automáticas y comprobación manual
- 12. Incidencias conocidas y diagnóstico
-
-1. PARA QUÉ SIRVE ECOCLIMA
-
-Un técnico municipal puede pasar a formato digital las mediciones de una
-estación manual. Cada registro recoge cuatro medidas de una zona en una fecha.
-El equipo puede recuperar ese histórico, corregir una medición, borrarla,
-detectar umbrales superados y resumir los datos por intervalo.
-
-Hay dos fuentes de información. Las mediciones introducidas por los técnicos
-se guardan en la carpeta data del proyecto. La opción Open-Meteo consulta el
-histórico diario de una ciudad por Internet y presenta los resultados. Esta
-consulta de la terminal no incorpora automáticamente los datos externos al JSON.
-
-2. INSTALACIÓN DESDE CERO EN WINDOWS
-
-Se necesita Git para clonar el repositorio, Python 3.12 como versión de
-referencia y PowerShell para seguir estos ejemplos. La instalación inicial de
-dependencias y las consultas externas necesitan conexión. Para el trabajo
-local se necesita permiso de escritura en la carpeta data de la copia.
-Tkinter es necesario para la ventana opcional y Flask para la web opcional.
-
-Comprueba que están disponibles Git y el intérprete:
-
-    git --version
-    py -3.12 --version
-
-Si te falta alguno, instala Git para Windows desde git-scm.com o Python 3.12
-desde python.org. En el instalador de Python incluye el lanzador de Windows
-y Tcl/Tk si vas a utilizar la ventana. Abre otra sesión de PowerShell.
-
-En una carpeta donde quieras conservar el proyecto, ejecuta:
-
-    git clone https://github.com/Keyd10/Proyecto-1-app-clim-tica-python.git
-    cd Proyecto-1-app-clim-tica-python
-    py -3.12 -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe main.py
-
-Si ya tienes el repositorio, empieza en la carpeta que contiene main.py y
-requirements.txt. Si prefieres activar el entorno para escribir comandos más
-cortos, usa .\.venv\Scripts\Activate.ps1 y después python main.py. El comando
-deactivate sale del entorno. Los comandos con la ruta completa al intérprete
-también funcionan cuando PowerShell restringe la activación.
-
-requirements.txt fija requests (2.34.2) para las consultas HTTP y pytest
-(9.2.0) para las pruebas. También fija iniconfig, packaging, pluggy y Pygments.
-El almacenamiento utiliza la biblioteca estándar de Python.
-
-3. MENÚ DE TERMINAL Y EJEMPLO DE ALTA
-
-Comando de inicio: .\.venv\Scripts\python.exe main.py
-
-  1  Registrar medición. Introduce fecha, elige el número de zona y escribe
-     temperatura, humedad, viento y lluvia. Al final puedes registrar otra.
-  2  Consultar por zona. Selecciona una zona del catálogo para filtrar.
-  3  Consultar histórico. Presenta las mediciones guardadas y sus campos.
-  4  Consultar Open-Meteo. Indica una ciudad y dos fechas.
-  5  Modificar un registro. Selecciona su número y el campo que vas a editar.
-  6  Borrar un registro. Revisa la medición seleccionada. La confirmación
-     «s» ejecuta el borrado y «n» permite cancelar.
-  7  Salir.
-
-Ejemplo reproducible en una copia de prueba: selecciona 1, introduce
-2024-06-05 y el número que corresponda a Madrid. Escribe 38,1 para la
-temperatura, 65 para la humedad, 12 para el viento y 0 para la lluvia.
-Responde «n» cuando se te pregunte si quieres dar de alta otra medición.
-El campo numérico de terminal admite tanto 38,1 como 38.1. Si esa fecha y
-zona ya existen, utiliza otra fecha válida para probar el alta.
-
-La numeración visible comienza por 1. seleccionar_registro() traduce la
-elección a un índice de lista que comienza por 0. mostrar_registros() recibe
-un parámetro inicio para mantener el número original al mostrar una sola fila.
-Consulta el apartado 12 antes de hacer una demostración del histórico.
-
-4. INTERFAZ GRÁFICA Y MODALIDADES CON ESTADÍSTICAS (OPCIONALES)
-
-Ventana de escritorio:
-
-    .\.venv\Scripts\python.exe interfaz.py
-
-El panel de inicio muestra el total de mediciones, las zonas representadas y
-la temperatura media. El formulario de registro permite seleccionar la zona
-y guardar los cuatro valores. En Histórico se elige una fila para editarla
-o eliminarla. La consulta por zona filtra los datos locales. La vista de
-Open-Meteo consulta una ciudad entre dos fechas. Cierra la ventana para salir.
-La ventana y la terminal de una misma copia leen el mismo histórico.
-
-Modalidades que añaden el cálculo estadístico:
-
-    .\.venv\Scripts\python.exe menu_con_estadisticas.py
-    .\.venv\Scripts\python.exe interfaz_con_estadisticas.py
-
-Ejecuta una de las dos líneas. En la terminal ampliada la opción 7 calcula
-estadísticas y la 8 sale. En la ventana, abre «Calcular estadísticas» e indica
-el intervalo. El apartado 9 explica las medidas y cómo se tratan los vacíos.
-
-5. PÁGINA WEB LOCAL CON FLASK (OPCIONAL)
-
-La web se inicia desde la misma carpeta que main.py. Utiliza el entorno
-del apartado 2 y comparte el histórico local con la ventana y la terminal.
-
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt Flask
-    .\.venv\Scripts\python.exe -m flask --app app run --host 127.0.0.1 --port 5000
-
-Abre http://127.0.0.1:5000/ en el navegador. En sesiones posteriores basta
-con la segunda línea. Para detener el servidor, pulsa Ctrl+C. Si el puerto
-está ocupado, utiliza --port 5001 y abre http://127.0.0.1:5001/.
-
-Rutas de app.py
-  GET  /                   Panel, diez últimas mediciones y alertas.
-  POST /registrar          Recibe el formulario de alta.
-  GET  /historico          Muestra los registros disponibles.
-  POST /modificar/<indice> Edita la medición indicada.
-  POST /borrar/<indice>    Tramita el borrado.
-  GET y POST /zona         Selección de zona y resultados.
-  GET y POST /estadisticas Selección del intervalo y resumen estadístico.
-  GET y POST /openmeteo    Formulario y consulta meteorológica externa.
-
-base.html define la estructura compartida. index.html, historico.html,
-zona.html, estadisticas.html y openmeteo.html presentan las vistas.
-La hoja style.css da formato a esas páginas. Flask gestiona los formularios,
-redirecciones, mensajes al usuario y respuestas ante errores 404 y 500.
-
-6. ARCHIVOS Y RESPONSABILIDADES
-
-En la raíz se conservan los lanzadores de terminal, escritorio y web.
-Los módulos de cálculo, almacenamiento, consultas y validación se importan
-desde ecoclima/. Las implementaciones de los menús están en ecoclima/consola/,
-las ventanas en ecoclima/escritorio/ y las vistas Flask en ecoclima/web/.
-ecoclima/rutas.py localiza data/ en la raíz, incluso al iniciar la aplicación
-desde otro directorio.
-
-  main.py                     Entrada principal. Coordina el menú, pregunta
-                              los campos, convierte las entradas y llama a
-                              validaciones, almacenamiento y Open-Meteo.
-  validaciones.py             Fechas, catálogo de zonas, nombres de ciudades,
-                              comprobación de números finitos y rangos.
-  almacenamiento.py           Carga y guarda el histórico JSON. Centraliza
-                              altas, modificaciones, borrados y duplicados.
-  alertas.py                  Umbrales, comparadores y lista de avisos.
-  openmeteo.py                Geocodificación, consulta HTTP y presentación
-                              de las series meteorológicas diarias.
-  estadisticas.py             Filtrado por fechas y resúmenes por variable.
-  interfaz.py                 Ventana Tkinter y clase EcoClimaApp. Gestiona
-                              navegación, formularios, selección y tablas.
-  menu_con_estadisticas.py    Variante del menú de terminal.
-  interfaz_con_estadisticas.py Variante de escritorio con vista estadística.
-  app.py                      Servidor local Flask.
-  ecoclima/web/templates/     Plantillas HTML de la web.
-  ecoclima/web/static/style.css  Estilos compartidos por las páginas.
-  tests/                      Pruebas de módulos e integración con el menú.
-  data/datos_meteorologicos.json   Histórico de la copia de trabajo.
-  data/zonas_madrid.json           Catálogo que abre validaciones.py.
-  data/app.log                     Registro de actividad y errores.
-  README.md, requirements.txt      Guía de inicio y dependencias fijadas.
-  .gitignore                       Exclusiones del control de versiones.
-
-docs/referencia/ conserva los dos catálogos antiguos. El catálogo
-activo se lee de data/zonas_madrid.json, en la raíz del proyecto.
-Si se cambian las zonas, conviene comprobar esta ruta antes de editar una copia.
-
-7. FORMATO DEL HISTÓRICO Y VALIDACIONES
-
-El archivo UTF-8 contiene una lista de objetos. Ejemplo completo:
-
-    [
-      {
-        "fecha": "2024-06-05",
-        "zona": "Madrid",
-        "temperatura": 38.1,
-        "humedad": 65,
-        "viento": 12,
-        "lluvia": 0
-      }
-    ]
-
-Los cuatro campos meteorológicos se guardan como números JSON. Las unidades
-pertenecen a la presentación. Los decimales en el archivo llevan punto.
-La combinación de fecha y zona identifica una medición dentro del histórico.
-
-  Campo         Regla aplicada al introducir datos en la versión principal
-  fecha         Fecha real AAAA-MM-DD desde 2021-01-01 hasta el día local
-                de ejecución, ambos incluidos. 2025-02-29 es inválida.
-  zona          Madrid, Henares, Noroeste, Sur, Alberche, Tajuña o Norte.
-                validar_zona() elimina espacios exteriores y compara las
-                letras sin distinguir mayúsculas de minúsculas.
-  temperatura   De −50 a 50 °C.
-  humedad       De 0 a 100 %.
-  viento        De 0 a 250 km/h.
-  lluvia        De 0 a 800 mm.
-
-Los límites numéricos son inclusivos y están en validaciones.RANGOS.
-Los validadores aceptan int y float finitos. Rechazan booleanos, cadenas,
-NaN e infinitos. Por ejemplo, validar_humedad("65") devuelve False, mientras
-que pedir_numero() convierte el texto «65» a 65.0 antes de validarlo. Una
-conversión fallida o un valor fuera de rango hacen que la terminal repita
-la pregunta. validar_fecha() exige que la representación ISO coincida
-exactamente con el texto, incluidos los ceros iniciales.
-
-Para consultar Open-Meteo, validar_ciudad() tiene reglas distintas de las
-zonas locales. Normaliza espacios y comprueba la longitud (2 a 80 caracteres)
-y las palabras del nombre. Reconoce ciertos separadores y numerales romanos.
-Una ciudad externa como Getafe se puede buscar aunque no figure entre las
-siete zonas del formulario local.
-
-8. ALMACENAMIENTO, DUPLICADOS Y ESCRITURA SEGURA
-
-cargar_datos() abre el histórico en UTF-8. Devuelve [] si el archivo todavía
-no existe. Un JSON corrupto, una raíz que no sea una lista o un elemento sin
-fecha y zona de tipo texto producen ValueError. Otros problemas de lectura,
-como la falta de permisos, pueden producir OSError. La carga conserva las
-claves adicionales. Los registros antiguos con solo fecha y zona pueden
-cargarse: esta comprobación estructural es menos estricta que el alta.
-
-existe_duplicado(datos, fecha, zona, excluir_indice=None) busca la pareja
-fecha-zona. Normaliza los espacios exteriores y las mayúsculas de la zona.
-El parámetro excluir_indice permite editar una fila sin confundirse con ella.
-filtrar_por_zona(datos, zona) devuelve las filas coincidentes.
-
-agregar_registro(), modificar_registro() y borrar_registro() preparan una
-copia de los datos. Un alta duplicada o una edición que cree un duplicado
-lanzan RegistroDuplicadoError. En edición y borrado un índice inválido
-produce IndexError. Intentar editar un campo desconocido produce ValueError.
-
-_guardar_si_vigente() adquiere un bloqueo mediante datos_meteorologicos.lock
-y vuelve a leer el histórico. Si difiere de lo que cargó la sesión, devuelve
-False. Así, una ventana que quedó abierta no pisa los cambios de otra al
-usar estas operaciones. Tras este aviso, vuelve a cargar los datos y revisa
-la fila antes de repetir la operación.
-
-guardar_datos() crea el directorio si hace falta y serializa la lista completa
-en un archivo temporal dentro del mismo directorio. Usa json.dump con
-ensure_ascii=False y allow_nan=False. Solo reemplaza el JSON definitivo
-cuando termina la escritura. Devuelve True al completar y False ante los
-errores de escritura o serialización que gestiona. Las operaciones de alta,
-edición y borrado solo modifican su lista en memoria tras guardar con éxito.
-Para añadir una fila desde una interfaz, usa agregar_registro(datos, fila):
-guardar_datos([fila]) reemplazaría todo el histórico por esa única fila.
-
-9. ALERTAS Y ESTADÍSTICAS
-
-alertas.py define cuatro condiciones. El aviso se activa al superar el umbral:
-
-  Temperatura > 35 °C   Calor
-  Temperatura > 38 °C   Calor extremo para trabajadores
-  Viento      > 70 km/h Viento
-  Lluvia      > 30 mm   Lluvia
-
-Los hay_alerta_* comparan un valor con el umbral que reciben. Las funciones
-verificar_alerta_calor(), verificar_alerta_calor_extremo(),
-verificar_alerta_viento() y verificar_alerta_lluvia() aplican las constantes
-del proyecto. evaluar_alertas(registro) recorre REGLAS_ALERTA y devuelve las
-etiquetas activas en ese orden. Un registro puede activar varios avisos.
-Si ninguno se activa, devuelve []. No se necesita un campo de alerta en el JSON.
-
-Ejemplos con viento y lluvia a cero: 35 °C devuelve []; 38 °C devuelve
-["Calor"]; 38.1 °C devuelve ["Calor", "Calor extremo para trabajadores"].
-Estos umbrales describen el comportamiento configurado en EcoClima.
-
-estadisticas.filtrar_por_fechas() incluye ambos extremos del intervalo, omite
-filas con fechas ilegibles y rechaza el intervalo invertido. La función
-calcular_estadisticas() devuelve fecha_inicio, fecha_fin, total_registros y
-variables. Para cada campo incluye etiqueta, unidad, cantidad de valores
-utilizables, media, mediana, lista de modas, mínimo y máximo. Excluye valores
-ausentes, booleanos y números no finitos. Por eso el número de temperaturas
-útiles puede ser menor que el total de registros. Si no hay valores para un
-campo, cantidad es 0, moda es [] y las otras medidas son None en Python.
-
-10. CONSULTA EXTERNA A OPEN-METEO
-
-obtener_coordenadas(ciudad) consulta geocoding-api.open-meteo.com y toma las
-coordenadas del primer resultado. Para nombres compartidos por varias ciudades,
-esto puede seleccionar una localidad distinta de la esperada.
-obtener_datos_openmeteo(ciudad, fecha_inicio, fecha_fin) obtiene las
-coordenadas y solicita el intervalo a archive-api.open-meteo.com/v1/archive.
-La zona horaria enviada por esta revisión es Europe/Berlin.
-
-Las series diarias solicitadas son time, temperature_2m_mean (temperatura
-media), relative_humidity_2m_mean (humedad media), wind_speed_10m_max
-(viento máximo) y precipitation_sum (precipitación acumulada).
-mostrar_datos_openmeteo() comprueba que las listas tengan igual longitud y
-muestra N/D en las celdas vacías. La función _consultar_json() usa requests
-con un tiempo de espera de 10 segundos por petición y comprueba el estado HTTP.
-Ante un error gestionado de red o una respuesta ilegible, comunica el
-problema y devuelve None. El usuario puede repetir la consulta desde el menú.
-
-11. PRUEBAS AUTOMÁTICAS Y COMPROBACIÓN MANUAL
-
-Desde la raíz, ejecuta la suite completa o un archivo concreto:
-
-    .\.venv\Scripts\python.exe -m pytest -q
-    .\.venv\Scripts\python.exe -m pytest tests/test_almacenamiento.py -v
-    .\.venv\Scripts\python.exe -m pytest -x -v
-
-El último comando se detiene en el primer fallo e identifica el caso.
-tests/conftest.py proporciona un registro de ejemplo y redirige el archivo
-del histórico a una carpeta temporal con tmp_path y monkeypatch. De este modo
-las pruebas de almacenamiento pueden escribir y provocar errores de forma aislada.
-
-  test_alertas.py          Comprueba umbrales y combinaciones de alertas.
-  test_validaciones.py     Comprueba tipos, límites, fechas, zonas y ciudades.
-  test_almacenamiento.py   Cubre carga, guardado, duplicados, cambios al
-                           histórico y fallos de lectura o escritura.
-  test_main.py             Simula entradas del menú y verifica sus efectos.
-  test_openmeteo.py        Simula respuestas externas y errores de consulta.
-
-Comprobación manual sugerida en una copia de prueba:
-  a) Anota el número de filas del histórico y registra la medición del ejemplo.
-  b) Repite la fecha y la zona. Comprueba que queda una única fila para ambas.
-  c) Prueba letras, nan, humedad 101 y una fecha futura antes de introducir
-     datos válidos. Comprueba que puedes corregir cada campo.
-  d) Cierra y vuelve a abrir la aplicación. Localiza la medición, edita un
-     campo y comprueba que se conserva al abrirla de nuevo.
-  e) Cancela un borrado y verifica que la fila continúa. Después confirma el
-     borrado de la fila de prueba y comprueba que las demás siguen presentes.
-  f) Consulta una ciudad entre dos fechas y verifica las unidades y el periodo.
-     Comprueba también un intervalo vacío en la modalidad con estadísticas.
-
-Para comprobar la sintaxis del JSON sin modificarlo:
-
-    .\.venv\Scripts\python.exe -m json.tool data/datos_meteorologicos.json > $null
-
-Esta comprobación detecta errores de sintaxis. Las reglas de estructura y los
-duplicados se comprueban por separado en almacenamiento.py.
-
-12. INCIDENCIAS CONOCIDAS Y DIAGNÓSTICO
-
-La ejecución de pytest conservada para el código documentado de la revisión
-b3ebc32 dio 126 pruebas aprobadas y 16 fallidas, de 142. Los fallos se
-distribuyen entre test_main.py (11), test_validaciones.py (4) y
-test_almacenamiento.py (1). Ese resultado no certifica el estado de commits
-posteriores. Tampoco acredita una prueba completa de la ventana ni de la web.
-
-• Alertas en terminal. mostrar_alertas() llama a evaluar_alertas sin que
-  main.py la importe. Mostrar un registro en determinados flujos produce
-  NameError; la variante de terminal con estadísticas contiene la misma
-  referencia. Además, el alta de main.py imprime su confirmación al guardar,
-  pero no llama a la evaluación. Conviene verificar tanto el alta como el
-  histórico al integrar una corrección. La regla de 38 °C sí existe en el
-  módulo de alertas y puede probarse por separado.
-
-• Catálogo y pruebas. El catálogo activo incluye «Madrid». Algunas pruebas
-  y el registro de ejemplo esperan «Madrid Capital». La selección de la zona
-  en terminal es numérica. Para depurar un StopIteration en una prueba del
-  menú, revisa qué pregunta consume cada respuesta simulada y si se produce
-  un reintento. También hay fallos en escenarios de arranque y lectura.
-
-• Formularios web. validar_registro() llama a validadores que devuelven un
-  booleano, pero ignora el resultado. Algunas operaciones muestran un mensaje
-  de éxito sin comprobar el booleano de almacenamiento. Para verificar un
-  alta o una edición web, vuelve a cargar el histórico y comprueba el valor.
-
-• Registro de actividad. La aplicación escribe eventos y errores en
-  data/app.log. Si se rechaza una escritura, comprueba los permisos, el
-  mensaje de error y si otra sesión modificó el archivo. Si el JSON está
-  dañado, guarda una copia antes de intentar repararlo.
-
-• ModuleNotFoundError para requests o flask. Repite la instalación del
-  apartado 2 o 5 usando el intérprete de la misma .venv con que arrancas.
-  Para diagnosticar Tkinter: .\.venv\Scripts\python.exe -m tkinter
-  debería abrir una ventana de prueba de Tcl/Tk.
-
-• La web no encuentra una plantilla o estadisticas.py. Comprueba que estás
-  en la raíz del proyecto y que existen ecoclima/web/templates/index.html,
-  ecoclima/web/static/style.css y ecoclima/estadisticas.py.
-
-Repositorio del equipo:
-https://github.com/Keyd10/Proyecto-1-app-clim-tica-python
+# PROMETEO — DOCUMENTACIÓN TÉCNICA
+Proyecto II — Ingesta climática en Python
+
+## 1. INTRODUCCIÓN
+
+ProMeteo es una aplicación de gestión de datos meteorológicos desarrollada en Python que amplía las funcionalidades del Proyecto I mediante la integración de fuentes externas de información.
+
+El objetivo es centralizar las mediciones meteorológicas manuales y automáticas, garantizando su normalización, validación, persistencia, integridad y trazabilidad.
+
+La aplicación utiliza Open-Meteo como proveedor externo y un proceso ETL (Extract, Transform, Load) para incorporar los datos al histórico local.
+
+## 2. OBJETIVOS TÉCNICOS
+
+- Reutilizar la arquitectura y las funcionalidades del Proyecto I.
+- Integrar datos meteorológicos procedentes de una API.
+- Unificar la estructura de los registros manuales y automáticos.
+- Normalizar los nombres de los municipios.
+- Evitar registros duplicados.
+- Conservar las mediciones introducidas manualmente.
+- Garantizar la trazabilidad de los datos.
+- Mantener la operatividad local ante fallos de conexión.
+- Facilitar el mantenimiento y la ampliación del programa.
+- Verificar el funcionamiento mediante pruebas automatizadas.
+
+## 3. ARQUITECTURA DEL PROGRAMA
+
+ProMeteo utiliza una arquitectura modular basada en la separación de responsabilidades.
+
+Se mantiene el nombre técnico del paquete ecoclima para garantizar la compatibilidad con el código desarrollado anteriormente.
+
+| Módulo | Responsabilidad |
+|---|---|
+| configuracion.py | Carga y validación de la configuración. |
+| validaciones.py | Validación y normalización de datos. |
+| openmeteo.py | Extracción y transformación de datos externos. |
+| almacenamiento.py | Persistencia y control de duplicados. |
+| alertas.py | Evaluación de riesgos meteorológicos. |
+| estadisticas.py | Cálculos estadísticos. |
+| rutas.py | Gestión de rutas comunes. |
+| consola/main.py | Interacción con el usuario y coordinación del ETL. |
+| escritorio/ | Interfaces gráficas Tkinter. |
+| web/ | Aplicación web Flask. |
+
+La separación de responsabilidades permite modificar un módulo sin necesidad de reescribir toda la aplicación.
+
+## 4. MODELO INTERNO DE DATOS — PB-04
+
+### 4.1. Estructura común
+
+Se establece un modelo interno común para los registros manuales y automáticos, tomando como referencia la estructura de los datos diarios proporcionados por Open-Meteo.
+
+| Campo | Tipo | Unidad o formato |
+|---|---|---|
+| fecha | str | YYYY-MM-DD |
+| zona | str | Nombre normalizado del municipio |
+| temperatura | float | Temperatura media diaria en °C |
+| humedad | float | Humedad relativa media diaria en % |
+| viento | float | Velocidad máxima diaria en km/h |
+| lluvia | float | Precipitación acumulada diaria en mm |
+| fuente | str | manual / open-meteo |
+
+### 4.2. Registro manual
+
+```json
+{
+    "fecha": "2024-06-05",
+    "zona": "Madrid",
+    "temperatura": 23.0,
+    "humedad": 60.0,
+    "viento": 21.0,
+    "lluvia": 0.0,
+    "fuente": "manual"
+}
+```
+
+### 4.3. Registro automático
+
+```json
+{
+    "fecha": "2024-06-05",
+    "zona": "Madrid",
+    "temperatura": 22.5,
+    "humedad": 65.0,
+    "viento": 20.5,
+    "lluvia": 0.0,
+    "fuente": "open-meteo"
+}
+```
+
+Los valores de ambos ejemplos son ilustrativos y no corresponden necesariamente a mediciones reales.
+
+### 4.4. Justificación del modelo
+
+La utilización de una estructura común permite reutilizar las funciones de almacenamiento, validación, consulta y visualización.
+
+Las mediciones manuales deben seguir el mismo criterio temporal y las mismas unidades que los datos automáticos para facilitar su futura comparación.
+
+No sería correcto comparar directamente una temperatura instantánea con una temperatura media diaria.
+
+### 4.5. Procedencia de los registros
+
+Se incorpora el campo fuente para identificar el origen de cada medición.
+
+Valores admitidos:
+
+- manual: registro introducido por el usuario.
+- open-meteo: registro obtenido mediante la API.
+
+La fuente es asignada por el programa y no se solicita al usuario durante el registro manual.
+
+## 5. NORMALIZACIÓN GEOGRÁFICA
+
+### 5.1. Catálogo de municipios
+
+Se sustituye el catálogo anterior de zonas por un catálogo de 37 municipios de la Comunidad de Madrid.
+
+El catálogo activo se encuentra en config.json.
+
+El archivo data/zonas_madrid.json conserva el listado de municipios.
+
+La denominación Madrid Capital se sustituye por Madrid.
+
+### 5.2. Normalización de nombres
+
+La normalización permite identificar un municipio independientemente de las diferencias de escritura.
+
+Ejemplos:
+
+- madrid → Madrid
+- MADRID → Madrid
+- mostoles → Móstoles
+- MOSTOLES → Móstoles
+- alcala de henares → Alcalá de Henares
+
+El proceso contempla:
+
+- Eliminación de espacios innecesarios.
+- Comparación independiente de mayúsculas y minúsculas.
+- Normalización Unicode.
+- Comparación sin diferencias de acentuación vocálica.
+- Recuperación del nombre definido en el catálogo.
+
+Se conserva la distinción entre la letra ñ y la letra n.
+
+### 5.3. Funciones responsables
+
+Módulo: ecoclima/validaciones.py
+
+Funciones:
+
+- normalizar_texto()
+- normalizar_zona()
+- validar_zona()
+- validar_fuente()
+
+### 5.4. Justificación técnica
+
+La normalización centralizada evita que diferentes representaciones de un mismo municipio generen registros duplicados o dificulten las consultas.
+
+También permite reutilizar la misma lógica en los diferentes módulos del programa.
+
+## 6. VALIDACIÓN DE DATOS
+
+Los registros deben cumplir los siguientes criterios:
+
+| Campo | Rango permitido |
+|---|---|
+| Fecha | Desde 2021-01-01 hasta la fecha actual |
+| Temperatura | -50 a 50 °C |
+| Humedad | 0 a 100 %
